@@ -131,14 +131,51 @@ func tradeAgent(ctx context.Context) (adk.Agent, error) {
 }
 
 func SequentialAgentRun(ctx context.Context, messages []adk.Message) (string, error) {
+	price, err := priceAgent(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	search, err := searchAgent(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	trade, err := tradeAgent(ctx)
+	if err != nil {
+		return "", err
+	}
+
 	pipeline, err := adk.NewSequentialAgent(ctx, &adk.SequentialAgentConfig{
 		Name:        "trade_agent",
-		Description: "Sequential trade agent",
-		SubAgents:   []adk.Agent{priceAgent, searchAgent, tradeAgent},
+		Description: "You have to get the current price of a trading symbol, search news related context for trading symbols, and execute trades based on the current price and news context for trading symbols. If the price is a demo, say so clearly. Never make up a price.",
+		SubAgents:   []adk.Agent{price, search, trade},
 	})
 	if err != nil {
 		return "", err
 	}
 
-	return "fooo", nil
+	events := pipeline.Run(ctx, &adk.AgentInput{Messages: messages})
+	answer := ""
+	for {
+		event, ok := events.Next()
+		if !ok {
+			break
+		}
+		if event.Err != nil {
+			return "", event.Err
+		}
+		if event.Output == nil || event.Output.MessageOutput == nil {
+			continue
+		}
+		message, err := event.Output.MessageOutput.GetMessage()
+		if err != nil {
+			return "", err
+		}
+		if message.Role == schema.Assistant && len(message.ToolCalls) == 0 {
+			answer = message.Content
+		}
+	}
+
+	return answer, nil
 }

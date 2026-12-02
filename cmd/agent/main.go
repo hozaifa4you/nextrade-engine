@@ -17,7 +17,7 @@ func main() {
 
 	log.Println("Waiting for AI response...")
 
-	answer, err := agent.RunAgent(ctx, []adk.Message{schema.UserMessage("What is the current price of EURUSD?")})
+	answer, err := agent.SequentialAgentRun(ctx, []adk.Message{schema.UserMessage("What is the current price of EURUSD?")})
 	if err != nil {
 		log.Fatal(err)
 	}
