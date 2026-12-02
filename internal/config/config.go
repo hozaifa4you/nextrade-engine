@@ -1,6 +1,8 @@
 package config
 
-import "os"
+import (
+	"os"
+)
 
 func EnvOrDefault(name, fallback string) string {
 	if value := os.Getenv(name); value != "" {

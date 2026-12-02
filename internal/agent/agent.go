@@ -105,3 +105,19 @@ func RunAgent(ctx context.Context, messages []adk.Message) (string, error) {
 	}
 	return answer, nil
 }
+
+func planAgent()   {}
+func searchAgent() {}
+func tradeAgent()  {}
+
+func SequentialAgentRun(ctx context.Context, messages []adk.Message) (string, error) {
+	pipeline, err := adk.NewSequentialAgent(ctx, &adk.SequentialAgentConfig{
+		Name:      "trade_agent",
+		SubAgents: []adk.Agent{planAgent, searchAgent, tradeAgent},
+	})
+	if err != nil {
+		return "", err
+	}
+
+	return "fooo", nil
+}
