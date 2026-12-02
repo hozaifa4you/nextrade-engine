@@ -3,7 +3,7 @@ package agent
 import (
 	"context"
 	"errors"
-	"nextrade-engine/internal/config"
+	"nextrade-engine/internal/agent/config"
 
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/components/tool"
