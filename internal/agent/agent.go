@@ -4,43 +4,13 @@ import (
 	"context"
 	"errors"
 	"nextrade-engine/internal/config"
-	"os"
 
-	"github.com/cloudwego/eino-ext/components/model/openai"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/components/tool/utils"
 	"github.com/cloudwego/eino/compose"
 	"github.com/cloudwego/eino/schema"
 )
-
-type Config struct {
-	APIKey  string
-	Model   string
-	BaseURL string
-}
-
-func New(ctx context.Context) (*openai.ChatModel, error) {
-	cfg := Config{
-		APIKey:  os.Getenv("OPENROUTER_API_KEY"),
-		Model:   config.EnvOrDefault("OPENROUTER_MODEL", "deepseek/deepseek-v4.1-flash-1017"),
-		BaseURL: config.EnvOrDefault("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"),
-	}
-	if cfg.APIKey == "" {
-		return nil, errors.New("OPENROUTER_API_KEY is required")
-	}
-
-	chatModel, err := openai.NewChatModel(ctx, &openai.ChatModelConfig{
-		APIKey:  cfg.APIKey,
-		Model:   cfg.Model,
-		BaseURL: cfg.BaseURL,
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	return chatModel, nil
-}
 
 type PriceInput struct {
 	Symbol string `json:"symbol" jsonschema:"description=Trading symbol such as EURUSD"`
@@ -51,7 +21,7 @@ func getPrice(ctx context.Context, input PriceInput) (string, error) {
 }
 
 func RunAgent(ctx context.Context, messages []adk.Message) (string, error) {
-	chatModel, err := New(ctx)
+	chatModel, err := config.GetChatModelConfig()
 	if err != nil {
 		return "", err
 	}
@@ -94,7 +64,6 @@ func RunAgent(ctx context.Context, messages []adk.Message) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		// Skip tool calls and tool results; keep the final reply.
 		if message.Role == schema.Assistant && len(message.ToolCalls) == 0 {
 			answer = message.Content
 		}
@@ -106,14 +75,66 @@ func RunAgent(ctx context.Context, messages []adk.Message) (string, error) {
 	return answer, nil
 }
 
-func planAgent()   {}
-func searchAgent() {}
-func tradeAgent()  {}
+func priceAgent(ctx context.Context) (adk.Agent, error) {
+	chatModel, err := config.GetChatModelConfig()
+	if err != nil {
+		return nil, err
+	}
+
+	assistant, err := adk.NewChatModelAgent(ctx, &adk.ChatModelAgentConfig{
+		Name:        "price_agent",
+		Description: "Get the current price for a trading symbol",
+		Instruction: "Get the current price of a trading symbol using the get_price tool. If the price is a demo, say so clearly. Never make up a price.",
+		Model:       chatModel,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return assistant, nil
+}
+
+func searchAgent(ctx context.Context) (adk.Agent, error) {
+	chatModel, err := config.GetChatModelConfig()
+	if err != nil {
+		return nil, err
+	}
+
+	assistant, err := adk.NewChatModelAgent(ctx, &adk.ChatModelAgentConfig{
+		Name:        "search_agent",
+		Description: "Search news related context for trading symbols",
+		Instruction: "Search news related context for trading symbols. If the price is a demo, say so clearly. Never make up a price.",
+		Model:       chatModel,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return assistant, nil
+}
+
+func tradeAgent(ctx context.Context) (adk.Agent, error) {
+	chatModel, err := config.GetChatModelConfig()
+	if err != nil {
+		return nil, err
+	}
+
+	assistant, err := adk.NewChatModelAgent(ctx, &adk.ChatModelAgentConfig{
+		Name:        "trade_agent",
+		Description: "Execute trades based on the current price and news context for trading symbols",
+		Instruction: "Execute trades based on the current price and news context for trading symbols. If the price is a demo, say so clearly. Never make up a price.",
+		Model:       chatModel,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return assistant, nil
+}
 
 func SequentialAgentRun(ctx context.Context, messages []adk.Message) (string, error) {
 	pipeline, err := adk.NewSequentialAgent(ctx, &adk.SequentialAgentConfig{
-		Name:      "trade_agent",
-		SubAgents: []adk.Agent{planAgent, searchAgent, tradeAgent},
+		Name:        "trade_agent",
+		Description: "Sequential trade agent",
+		SubAgents:   []adk.Agent{priceAgent, searchAgent, tradeAgent},
 	})
 	if err != nil {
 		return "", err
