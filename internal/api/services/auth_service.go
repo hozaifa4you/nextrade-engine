@@ -32,7 +32,11 @@ type authService struct {
 }
 
 func (a *authService) GetProfile(ctx context.Context, userID uint) (*models.User, error) {
-	panic("unimplemented")
+	user, err := a.user.FindByID(ctx, userID)
+	if errors.Is(err, repository.ErrUserNotFound) {
+		return nil, ErrUserNotFound
+	}
+	return user, err
 }
 
 func (a *authService) Login(ctx context.Context, req dto.LoginUserRequest) (*dto.LoginResponse, error) {
