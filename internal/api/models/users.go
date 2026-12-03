@@ -1,11 +1,14 @@
 package models
 
-import "gorm.io/gorm"
+import (
+	_ "ariga.io/atlas-provider-gorm/gormschema"
+	"gorm.io/gorm"
+)
 
 type User struct {
 	gorm.Model
-	Name     string `gorm:"not null;min:2" json:"name,omitempty"`
-	Username string `gorm:"unique;not null;min:3" json:"username,omitempty"`
-	Email    string `gorm:"unique;not null;min:5" json:"email,omitempty"`
-	Password string `gorm:"not null;min:6" json:"password,omitempty"`
+	Name     string `gorm:"not null;check:char_length(name) >= 2" json:"name"`
+	Username string `gorm:"not null;uniqueIndex:idx_users_username,where:deleted_at IS NULL;check:char_length(username) >= 3" json:"username"`
+	Email    string `gorm:"not null;uniqueIndex:idx_users_email,where:deleted_at IS NULL" json:"email"`
+	Password string `gorm:"not null" json:"-"`
 }

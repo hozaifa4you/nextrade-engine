@@ -10,7 +10,7 @@ type Config struct {
 	Port        string
 	DatabaseURL string
 	JWTSecret   string
-	AppEnv      string `default:"development"`
+	AppEnv      string
 }
 
 func Load() *Config {
