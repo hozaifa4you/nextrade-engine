@@ -8,6 +8,7 @@ import (
 
 func NewPostgres(dns string) (*gorm.DB, error) {
 	return gorm.Open(postgres.Open(dns), &gorm.Config{
-		Logger: logger.Default,
+		Logger:         logger.Default,
+		TranslateError: true,
 	})
 }

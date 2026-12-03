@@ -2,25 +2,34 @@ package config
 
 import (
 	"os"
+	"strconv"
+	"time"
 
 	"github.com/joho/godotenv"
 )
 
 type Config struct {
-	Port        string
-	DatabaseURL string
-	JWTSecret   string
-	AppEnv      string
+	Port          string
+	AppEnv        string
+	DatabaseURL   string
+	JWTSecret     string
+	JWTTTLMinutes time.Duration
 }
 
 func Load() *Config {
 	_ = godotenv.Load()
 
+	jwtSecret := mustEnv("JWT_SECRET")
+	if len(jwtSecret) < 32 {
+		panic("JWT_SECRET must be at least 32 characters long")
+	}
+
 	cfg := &Config{
-		Port:        getEnv("PORT", "8080"),
-		DatabaseURL: mustEnv("DATABASE_URL"),
-		JWTSecret:   mustEnv("JWT_SECRET"),
-		AppEnv:      getEnv("APP_ENV", "development"),
+		Port:          getEnv("PORT", "8080"),
+		AppEnv:        getEnv("APP_ENV", "development"),
+		DatabaseURL:   mustEnv("DATABASE_URL"),
+		JWTSecret:     jwtSecret,
+		JWTTTLMinutes: time.Duration(getEnvInt("JWT_TTL_MINUTES", 60)) * time.Minute,
 	}
 
 	return cfg
@@ -32,6 +41,18 @@ func getEnv(key, defaultValue string) string {
 	}
 
 	return defaultValue
+}
+
+func getEnvInt(key string, defaultValue int) int {
+	value := os.Getenv(key)
+	if value == "" {
+		return defaultValue
+	}
+	number, err := strconv.Atoi(value)
+	if err != nil || number <= 0 {
+		panic("Environment variable " + key + " must be a positive integer")
+	}
+	return number
 }
 
 func mustEnv(key string) string {

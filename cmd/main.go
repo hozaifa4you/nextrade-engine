@@ -6,7 +6,6 @@ import (
 )
 
 func main() {
-
 	cfg := config.Load()
 	_, err := database.NewPostgres(cfg.DatabaseURL)
 	if err != nil {
