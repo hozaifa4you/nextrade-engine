@@ -12,7 +12,9 @@ var ContextUserID = "userID"
 
 func Auth(tokens *auth.TokenManager) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		scheme, tokenString, found := strings.Cut(c.GetHeader("Authorization"), " ")
+		authorizationHeader := c.GetHeader("Authorization")
+
+		scheme, tokenString, found := strings.Cut(authorizationHeader, " ")
 		if !found || !strings.EqualFold(scheme, "Bearer") || tokenString == "" {
 			c.AbortWithStatusJSON(http.StatusUnauthorized,
 				gin.H{"error": "missing or invalid authorization header"})
