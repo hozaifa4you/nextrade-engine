@@ -17,12 +17,12 @@ func New(authHandler *handler.AuthHandler, token *auth.TokenManager) *gin.Engine
 	})
 
 	api := r.Group("/api/v1")
-	api.POST("/register", authHandler.RegisterUser)
-	api.POST("/login", authHandler.LoginUser)
+	api.POST("/auth/register", authHandler.RegisterUser)
+	api.POST("/auth/login", authHandler.LoginUser)
 
 	protected := api.Group("")
 	protected.Use(middlewares.Auth(token))
-	protected.GET("/me", authHandler.Me)
+	protected.GET("/auth/me", authHandler.Me)
 
 	return r
 }

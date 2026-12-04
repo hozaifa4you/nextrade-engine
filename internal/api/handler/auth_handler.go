@@ -28,7 +28,7 @@ func (handler *AuthHandler) RegisterUser(c *gin.Context) {
 	var req dto.RegisterUserRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Request body is invalid"})
 		return
 	}
 
