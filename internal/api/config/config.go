@@ -25,7 +25,7 @@ func Load() *Config {
 	}
 
 	cfg := &Config{
-		Port:          getEnv("PORT", "8080"),
+		Port:          getEnv("APP_PORT", "8080"),
 		AppEnv:        getEnv("APP_ENV", "development"),
 		DatabaseURL:   mustEnv("DATABASE_URL"),
 		JWTSecret:     jwtSecret,
